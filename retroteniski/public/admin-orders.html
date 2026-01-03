@@ -1,0 +1,248 @@
+<!-- VERSION: v138 -->
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Админ • Поръчки (Simple)</title>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;margin:0;background:#0b1220;color:#e5e7eb}
+    header{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 14px;background:#0f172a;border-bottom:1px solid rgba(255,255,255,.08)}
+    h1{font-size:16px;margin:0}
+    .wrap{max-width:1100px;margin:0 auto;padding:14px}
+    .card{background:#0f172a;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:12px}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    input,button,select{border-radius:12px;border:1px solid rgba(255,255,255,.12);background:#0b1220;color:#e5e7eb;padding:10px 12px}
+    button{cursor:pointer;font-weight:700}
+    button.primary{background:#2563eb;border-color:#2563eb}
+    button.danger{background:#b91c1c;border-color:#b91c1c}
+    .muted{color:#94a3b8;font-size:12px}
+    table{width:100%;border-collapse:collapse;margin-top:10px}
+    th,td{padding:10px;border-bottom:1px solid rgba(255,255,255,.08);text-align:left;font-size:13px;vertical-align:top}
+    th{color:#cbd5e1;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+    code{background:rgba(255,255,255,.06);padding:2px 6px;border-radius:8px}
+    .pill{display:inline-block;padding:4px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.16);font-size:12px}
+    .pill.bad{border-color:#fecaca;color:#fecaca;background:rgba(185,28,28,.15)}
+    details{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px}
+    summary{cursor:pointer;font-weight:800}
+  </style>
+</head>
+<body>
+<header>
+  <h1>Админ • Поръчки (Simple) <span class="muted">v110</span></h1>
+  <div class="row">
+    <a href="/" class="muted" style="color:#93c5fd;text-decoration:none">← Магазин</a>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="card">
+    <div class="row">
+      <input id="email" placeholder="admin email" style="min-width:220px" />
+      <input id="password" type="password" placeholder="admin password" style="min-width:200px" />
+      <button class="primary" id="btnLogin" type="button">Логин</button>
+      <button id="btnClearToken" type="button">Изчисти токен</button>
+      <button id="btnLoad" type="button">Зареди поръчки</button>
+      <input id="q" placeholder="търси №/име/телефон" style="flex:1;min-width:220px" />
+      <label class="row muted" style="gap:8px"><input type="checkbox" id="onlyBad" /> само некоректни</label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label class="muted">От: <input id="from" type="date"/></label>
+      <label class="muted">До: <input id="to" type="date"/></label>
+      <button id="btnClear">Изчисти</button>
+      <div class="muted" id="status"></div>
+    </div>
+
+    <div id="out" style="margin-top:12px"></div>
+  </div>
+
+  <div class="muted" style="margin-top:10px">
+    Ако тук виждаш поръчките, значи бекендът работи и проблемът е само в UI-то на админ панела.
+  </div>
+</div>
+
+<script>
+const $ = (id)=>document.getElementById(id);
+// Prices are stored in EUR cents
+const fmtLv = (c)=> ((Number(c||0)/100)).toFixed(2) + " €";
+function safeDate(v){
+  try{ const d=new Date(v); if(isNaN(d.getTime())) return ""; return d.toLocaleString("bg-BG"); }catch{ return ""; }
+}
+function orderNumber(o){
+  if(o && o.order_number) return String(o.order_number);
+  const d = o && o.created_at ? new Date(o.created_at) : null;
+  let ymd = "00000000";
+  if(d && !isNaN(d.getTime())) ymd = d.toISOString().slice(0,10).replace(/-/g,"");
+  const id = Number(o && o.id || 0);
+  const padded = String(id).padStart(6,"0");
+  return "RT-" + ymd + "-" + padded;
+}
+
+let ADMIN_TOKEN = localStorage.getItem("admin_token") || "";
+
+async function api(path, opts){
+  const headers = Object.assign({ "Content-Type":"application/json" }, (opts && opts.headers) ? opts.headers : {});
+  if(ADMIN_TOKEN) headers["Authorization"] = "Bearer " + ADMIN_TOKEN;
+  const r = await fetch(path, Object.assign({ headers }, opts||{}));
+  const data = await r.json().catch(()=>null);
+  if(!r.ok) throw new Error((data && data.error) ? data.error : ("HTTP_"+r.status));
+  
+async function downloadPdf(path, filename){
+  const headers = {};
+  if(ADMIN_TOKEN) headers["Authorization"] = "Bearer " + ADMIN_TOKEN;
+  const r = await fetch(path, { headers });
+  if(!r.ok){
+    let msg = "HTTP_" + r.status;
+    try{ const j = await r.json(); if(j && j.error) msg = j.error; }catch{}
+    throw new Error(msg);
+  }
+  const blob = await r.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename || "invoice.pdf";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 4000);
+}
+
+return data;
+}
+
+function filterList(list){
+  const q = ($("q").value||"").toLowerCase().trim();
+  const onlyBad = $("onlyBad").checked;
+  const from = $("from").value ? new Date($("from").value + "T00:00:00") : null;
+  const to = $("to").value ? new Date($("to").value + "T23:59:59") : null;
+
+  return list.filter(o=>{
+    if(onlyBad && !o.is_incorrect) return false;
+    if(from){ const d=new Date(o.created_at); if(isNaN(d.getTime()) || d<from) return false; }
+    if(to){ const d=new Date(o.created_at); if(isNaN(d.getTime()) || d>to) return false; }
+    if(q){
+      const hay = (String(o.id)+" "+orderNumber(o)+" "+(o.customer_name||"")+" "+(o.customer_phone||"")+" "+(o.customer_email||"")).toLowerCase();
+      if(!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function render(list){
+  const host = $("out");
+  if(!list.length){
+    host.innerHTML = "<div class='muted'>Няма поръчки за показване.</div>";
+    return;
+  }
+  host.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>№</th><th>Дата</th><th>Клиент</th><th>Телефон</th><th>Общо</th><th>Статус</th><th>Детайл</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${list.map(o=>`
+          <tr>
+            <td><code>${orderNumber(o)}</code></td>
+            <td>${safeDate(o.created_at)}</td>
+            <td>${o.customer_name||""}</td>
+            <td>${o.customer_phone||""}</td>
+            <td><b>${fmtLv(o.total_cents)}</b></td>
+            <td>
+              <span class="pill">${o.status||""}</span>
+              ${o.paid ? '<span class="pill">PAID</span>' : ''}
+              ${o.is_incorrect ? '<span class="pill bad">NEK</span>' : ''}
+            </td>
+            <td>
+              <details>
+                <summary>Отвори</summary>
+                <div class="muted" style="margin-top:8px">
+                  <div><b>Адрес:</b> ${o.shipping_address||""}</div>
+                  <div><b>Доставка:</b> ${o.shipping_method||""}</div>
+                  <div><b>Плащане:</b> ${o.payment_method||""}</div>
+                  <div style="margin-top:10px" class="row">
+                    <button class="primary btnInvoice" type="button" data-id="${o.id}" data-ord="${orderNumber(o)}">🧾 Фактура</button>
+                  </div>
+                  ${o.is_incorrect ? `<div><b>Некоректна:</b> ${o.incorrect_reason||"(без причина)"}</div>` : ""}
+                </div>
+              </details>
+            </td>
+          </tr>
+        `).join("")}
+      </tbody>
+    </table>
+
+// bind invoice buttons
+host.querySelectorAll(".btnInvoice").forEach(btn=>{
+  btn.onclick = async ()=>{
+    const id = btn.getAttribute("data-id");
+    const ord = btn.getAttribute("data-ord") || id;
+    $("status").textContent = "Генерирам фактура...";
+    try{
+      await downloadPdf(`/api/admin/orders/${encodeURIComponent(id)}/invoice.pdf`, `invoice_${ord}.pdf`);
+      $("status").textContent = "Фактурата е изтеглена.";
+    }catch(e){
+      $("status").textContent = "Грешка при фактура: " + e.message;
+    }
+  };
+});
+
+  `;
+}
+
+let cache = [];
+async function load(){
+  $("status").textContent = "Зареждам...";
+  try{
+    cache = await api("/api/admin/orders");
+    const list = filterList(cache);
+    render(list);
+    $("status").textContent = "OK • Общо: " + cache.length + " • Показани: " + list.length;
+  }catch(e){
+    $("status").textContent = "Грешка: " + e.message + " (логни се като админ)";
+    $("out").innerHTML = "<div class='muted'>Не мога да заредя поръчките.</div>";
+  }
+}
+
+
+$("btnClearToken").onclick = ()=>{
+  ADMIN_TOKEN = "";
+  localStorage.removeItem("admin_token");
+  $("status").textContent = "Токенът е изчистен.";
+};
+
+$("btnLoad").onclick = load;
+$("btnClear").onclick = ()=>{ $("q").value=""; $("onlyBad").checked=false; $("from").value=""; $("to").value=""; render(filterList(cache)); };
+["q","onlyBad","from","to"].forEach(id=>{
+  $(id).addEventListener(id==="q" ? "input" : "change", ()=> render(filterList(cache)));
+});
+
+$("btnLogin").onclick = async ()=>{
+  $("status").textContent = "Логвам...";
+  try{
+    // clear previous token first to avoid confusion
+    ADMIN_TOKEN = "";
+    localStorage.removeItem("admin_token");
+
+    const r = await fetch("/api/auth/login", {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ email: $("email").value, password: $("password").value })
+    });
+    const data = await r.json().catch(()=>null);
+    if(!r.ok) throw new Error((data && data.error) ? data.error : ("HTTP_"+r.status));
+
+    ADMIN_TOKEN = (data && data.token) ? String(data.token) : "";
+    if(!ADMIN_TOKEN) throw new Error("no_token_returned");
+    localStorage.setItem("admin_token", ADMIN_TOKEN);
+
+    $("status").textContent = "Логнат! Зареждам поръчки...";
+    await load();
+  }catch(e){
+    $("status").textContent = "Login error: " + e.message;
+  }
+};
+</script>
+</body>
+</html>

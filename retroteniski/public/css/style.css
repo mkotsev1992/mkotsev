@@ -1,0 +1,6 @@
+
+body { font-family: Arial, sans-serif; background:#f6f6f6; margin:0; }
+header { background:#111; color:#fff; padding:10px; }
+nav button { margin:5px; padding:8px 12px; }
+.container { max-width:1100px; margin:auto; background:#fff; padding:20px; }
+.product { border:1px solid #ddd; padding:10px; margin:10px; display:inline-block; width:200px; }

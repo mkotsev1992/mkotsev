@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Моят профил</title>
+  <link rel="stylesheet" href="/css/modern.css" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    :root{
+      --bg:#f5f8ff;
+      --card:#ffffff;
+      --line:#d7e3ff;
+      --txt:#0b1b3a;
+      --muted:#5b6b8a;
+      --blue:#0a4d8c;
+      --blue2:#0f6bdc;
+      --shadow:0 12px 40px rgba(10,77,140,.12);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    body{ margin:0; background:var(--bg); color:var(--txt); font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial; }
+    a{ color:var(--blue); text-decoration:none }
+    .wrap{ max-width:1100px; margin:0 auto; padding:18px 14px 40px; }
+    .topbar{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; flex-wrap:wrap; }
+    .brand a{ color:var(--blue); text-decoration:none; font-weight:800; letter-spacing:.2px; }
+    .layout{ display:grid; grid-template-columns: 260px 1fr; gap:14px; }
+    @media(max-width: 920px){ .layout{ grid-template-columns:1fr; } }
+    .card{ background: var(--card); border:1px solid var(--line); border-radius:var(--radius); box-shadow: var(--shadow); }
+    .nav{ padding:10px; }
+    .nav button{ width:100%; text-align:left; border:1px solid transparent; background:transparent; color:var(--txt); padding:10px 10px; border-radius:14px; cursor:pointer; font-weight:800; }
+    .nav button:hover{ background:#eef5ff; border-color:#cfe0ff; }
+    .nav button.active{ background:#eef5ff; border-color:#cfe0ff; color:var(--blue); }
+    .main{ padding:14px; }
+    .row{ display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+    @media(max-width: 700px){ .row{ grid-template-columns:1fr; } }
+    label{ display:block; font-size:12px; color: var(--muted); margin:10px 0 6px; font-weight:700; }
+    input, textarea{ width:100%; box-sizing:border-box; padding:10px 12px; border-radius:14px; border:1px solid var(--line); background:#fff; color:var(--txt); outline:none; }
+    textarea{ min-height: 110px; resize: vertical; }
+    .btn{ display:inline-flex; align-items:center; gap:8px; border:1px solid var(--line); padding:10px 14px; border-radius:14px; cursor:pointer; background:#fff; color:var(--txt); font-weight:800; box-shadow:0 6px 18px rgba(0,0,0,.05); }
+    .btn:hover{ transform:translateY(-1px); }
+    .btn.primary{ background:linear-gradient(135deg,var(--blue),var(--blue2)); border-color:transparent; color:#fff; }
+    .muted{ color: var(--muted); }
+    .title{ font-size:18px; font-weight:900; margin:0 0 8px; }
+    .orders{ display:flex; flex-direction:column; gap:10px; }
+    .order{ padding:12px; border-radius:16px; border:1px solid var(--line); background:#fff; }
+    .order .head{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+    .pill{ font-size:12px; padding:4px 8px; border-radius:999px; background:#eef5ff; border:1px solid #cfe0ff; color:var(--blue); font-weight:800; }
+    .items{ margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
+    .orderItems{ display:flex; flex-direction:column; gap:10px; }
+    .orderItem{ display:flex; gap:10px; align-items:center; }
+    .orderItem img{ width:56px; height:56px; object-fit:cover; border-radius:14px; border:1px solid var(--line); background:#fff; }
+    .orderItem .meta{ flex:1; min-width:0; }
+    .orderItem .meta .name{ font-weight:800; line-height:1.2; }
+    .orderItem .meta .sub{ font-size:12px; color:var(--muted); margin-top:2px; }
+    .orderItem .price{ font-weight:900; white-space:nowrap; }
+    .items ul{ margin:0; padding-left:18px; }
+  
+  .tabs{ display:flex; gap:8px; margin:10px 0 12px; }
+  .tabbtn{ flex:0 0 auto; border:1px solid rgba(37,99,235,.25); background:#fff; color:#0f172a; padding:8px 10px; border-radius:12px; font-weight:700; cursor:pointer; }
+  .tabbtn.active{ background:rgba(37,99,235,.10); border-color:rgba(37,99,235,.45); }
+  .tabpane{ }
+  .invoiceBox{ border:1px solid rgba(37,99,235,.18); background:rgba(37,99,235,.05); border-radius:14px; padding:12px; }
+
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand"><a href="/">⬅︎ RetroTeniski</a></div>
+      <div class="muted" id="meBadge"></div>
+      <div style="display:flex; gap:8px; align-items:center">
+        <button class="btn" id="btnLogout">Изход</button>
+      </div>
+    </div>
+
+    <div class="layout">
+      <div class="card nav">
+        <button id="tabProfile" class="active">🧾 Моите данни</button>
+        <button id="tabOrders">📦 Моите поръчки</button>
+      </div>
+
+      <div class="card main">
+        <div id="viewProfile">
+          <div class="title">Моите данни</div>
+          <div class="muted" style="margin-bottom:10px">Тук можеш да запишеш данните си за по-бърза поръчка и коректна доставка.</div>
+
+          <div class="row">
+            <div>
+              <label>Име и фамилия</label>
+              <input id="full_name" placeholder="Пример: Иван Иванов" />
+            </div>
+            <div>
+              <label>Телефон</label>
+              <input id="phone" placeholder="Пример: 0888 123 456" />
+            </div>
+          </div>
+
+          <div class="row">
+            <div>
+              <label>Град</label>
+              <input id="city" placeholder="Пример: София" />
+            </div>
+            <div>
+              <label>Адрес / офис (Еконт/Спиди)</label>
+              <input id="address" placeholder="Пример: Офис Еконт – Младост 1" />
+            </div>
+          </div>
+
+          <label>Бележки (по желание)</label>
+          <textarea id="notes" placeholder="Напр. предпочитания за доставка"></textarea>
+
+          <div style="margin-top:12px; display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+            <button class="btn" id="btnSaveProfile">💾 Запази</button>
+            <span class="muted" id="profileHint"></span>
+          </div>
+        </div>
+
+        <div id="viewOrders" style="display:none">
+          <div class="title">Моите поръчки</div>
+          <div class="muted" style="margin-bottom:10px">Тук виждаш статуса на поръчките си и детайли по тях.</div>
+          <div class="orders" id="ordersHost"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const TOKEN_KEY = "auth_token_v1";
+  const TOKEN_KEY_OLD = "auth_token";
+  const $ = (id)=> document.getElementById(id);
+
+  function escapeHtml(s){
+    return String(s==null?"":s)
+      .replace(/&/g,"&amp;")
+      .replace(/</g,"&lt;")
+      .replace(/>/g,"&gt;")
+      .replace(/\"/g,"&quot;")
+      .replace(/'/g,"&#39;");
+  }
+  function escapeAttr(s){ return escapeHtml(s); }
+  const PLACEHOLDER_IMG = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
+    `<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'>
+      <rect width='100%' height='100%' fill='#ffffff'/>
+      <rect x='6' y='6' width='68' height='68' rx='14' ry='14' fill='#eef5ff' stroke='#d7e3ff'/>
+      <path d='M22 54l12-14 10 12 8-9 14 17H22z' fill='#cfe0ff'/>
+      <circle cx='32' cy='30' r='6' fill='#cfe0ff'/>
+    </svg>`
+  );
+
+  function getToken(){ return localStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY_OLD) || ""; }
+  function setToken(t){
+    if(t){ localStorage.setItem(TOKEN_KEY, t); localStorage.setItem(TOKEN_KEY_OLD, t); }
+    else{ localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(TOKEN_KEY_OLD); }
+  }
+  function decodeJwtPayload(token){
+    try{
+      const parts = token.split(".");
+      if(parts.length<2) return null;
+      const b64 = parts[1].replace(/-/g,'+').replace(/_/g,'/');
+      const json = decodeURIComponent(atob(b64).split("").map(c=>"%"+("00"+c.charCodeAt(0).toString(16)).slice(-2)).join(""));
+      return JSON.parse(json);
+    }catch{ return null; }
+  }
+
+  async function apiGet(path){
+    const token = getToken();
+    const r = await fetch(path, { headers: token ? { "Authorization": "Bearer " + token, "Accept":"application/json" } : {"Accept":"application/json"}, credentials:"include" });
+    const data = await r.json().catch(()=>null);
+    if(!r.ok) throw new Error((data&&data.error) ? data.error : ("HTTP "+r.status));
+    return data;
+  }
+  async function apiPost(path, body){
+    const token = getToken();
+    const r = await fetch(path, {
+      method:"POST",
+      headers: Object.assign({"Content-Type":"application/json"}, token ? {"Authorization":"Bearer " + token} : {}),
+      credentials:"include",
+      body: JSON.stringify(body||{})
+    });
+    const data = await r.json().catch(()=>null);
+    if(!r.ok) throw new Error((data&&data.error) ? data.error : ("HTTP "+r.status));
+    return data;
+  }
+
+  async function apiDownloadPdf(path, filename){
+    const token = getToken();
+    const r = await fetch(path, {
+      headers: token ? {"Authorization":"Bearer " + token} : {},
+      credentials:"include"
+    });
+    if(!r.ok){
+      const t = await r.text().catch(()=>null);
+      throw new Error(t || ("HTTP " + r.status));
+    }
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename || "invoice.pdf";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 1500);
+  }
+
+
+  function setActiveTab(which){
+    const p = $("tabProfile");
+    const o = $("tabOrders");
+    if(which==="profile"){ p.classList.add("active"); o.classList.remove("active"); $("viewProfile").style.display=""; $("viewOrders").style.display="none"; }
+    else{ o.classList.add("active"); p.classList.remove("active"); $("viewOrders").style.display=""; $("viewProfile").style.display="none"; }
+  }
+
+  function fmtMoney(c){
+    const v = (Number(c||0)/100);
+    return v.toFixed(2).replace('.',',') + " €";
+  }
+
+  function statusLabel(s){
+    const x = String(s||"").toUpperCase();
+    if(x==="PENDING") return "Очаква";
+    if(x==="PROCESSING") return "В процес";
+    if(x==="SHIPPED") return "Изпратена";
+    if(x==="CANCELLED") return "Отказана";
+    return x || "—";
+  }
+
+  function shipMethodLabel(v){
+    const s = String(v||\"\").trim();
+    if(!s) return \"\";
+    if(s === \"office\") return \"Еконт – до офис\";
+    if(s === \"address\") return \"Еконт – до адрес\";
+    return s;
+  }
+
+  async function loadMe(){
+    const token = getToken();
+    if(!token){ location.href = "/"; return; }
+    const p = decodeJwtPayload(token) || {};
+    $("meBadge").textContent = (p.email ? ("Профил: " + p.email) : "Моят профил");
+  }
+
+  async function loadProfile(){
+    const d = await apiGet("/api/me/profile");
+    $("full_name").value = d.full_name || "";
+    $("phone").value = d.phone || "";
+    $("city").value = d.city || "";
+    $("address").value = d.address || "";
+    $("notes").value = d.notes || "";
+    $("profileHint").textContent = "";
+  }
+
+  async function saveProfile(){
+    $("profileHint").textContent = "Запазвам...";
+    await apiPost("/api/me/profile", {
+      full_name: $("full_name").value,
+      phone: $("phone").value,
+      city: $("city").value,
+      address: $("address").value,
+      notes: $("notes").value
+    });
+    $("profileHint").textContent = "Запазено ✅";
+    setTimeout(()=>{ if($("profileHint")) $("profileHint").textContent = ""; }, 2200);
+  }
+
+  async function loadOrders(){
+    const host = $("ordersHost");
+    host.innerHTML = "<div class='muted'>Зареждане...</div>";
+    const orders = await apiGet("/api/my/orders");
+    if(!Array.isArray(orders) || orders.length===0){
+      host.innerHTML = "<div class='muted'>Нямаш направени поръчки все още.</div>";
+      return;
+    }
+    host.innerHTML = "";
+    for(const o of orders){
+      const custName = (o.customer_name || o.full_name || "").toString().trim();
+      const custPhone = (o.customer_phone || o.phone || "").toString().trim();
+      const custEmail = (o.customer_email || o.email || "").toString().trim();
+      const shipAddr = (o.shipping_address || o.address || "").toString().trim();
+      const el = document.createElement("div");
+      el.className = "order";
+      const dt = new Date(o.created_at);
+      const dateTxt = isNaN(dt.getTime()) ? "" : dt.toLocaleString("bg-BG");
+      el.innerHTML = `
+        <div class="head">
+          <div>
+            <div style="font-weight:700">Поръчка #${String(o.order_number||o.id)}</div>
+            <div class="muted" style="font-size:12px">${dateTxt}</div>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap">
+            <span class="pill">${statusLabel(o.status)}</span>
+            <span class="pill">${o.paid ? "Платена" : "Наложен платеж"}</span>
+            ${o.tracking_number ? `<span class="pill">Тракинг: ${escapeHtml(String(o.tracking_number))}</span>` : ``}
+            <span class="pill">${fmtMoney(o.total_cents)}</span>
+          </div>
+        </div>
+        <div class="muted" style="margin-top:8px; font-size:12px">
+          <div><b>Данни:</b>
+            ${custName ? escapeHtml(custName) : "—"}
+            ${custPhone ? (" · " + escapeHtml(custPhone)) : ""}
+            ${custEmail ? (" · " + escapeHtml(custEmail)) : ""}
+          </div>
+          <div><b>Доставка:</b>
+            ${escapeHtml(String(o.courier||""))}
+            ${o.shipping_method ? (" · " + escapeHtml(shipMethodLabel(o.shipping_method))) : ""}
+            ${shipAddr ? (" · " + escapeHtml(shipAddr)) : ""}
+          </div>
+        </div>
+        <div style="margin-top:10px"><button class="btn">Детайли</button></div>
+        <div class="items" style="display:none"></div>
+      `;
+      const btn = el.querySelector("button");
+      const itemsHost = el.querySelector(".items");
+      btn.addEventListener("click", async ()=>{
+        const open = itemsHost.style.display !== "none";
+        if(open){ itemsHost.style.display = "none"; btn.textContent = "Детайли"; return; }
+        btn.textContent = "Зареждане...";
+        try{
+          const det = await apiGet("/api/my/orders/" + encodeURIComponent(o.id));
+          const items = Array.isArray(det.items) ? det.items : [];
+          const track = (det.tracking_number || "").toString().trim();
+          const trackHtml = track ? `<div class="muted" style="margin-bottom:10px">Проследяване: <b>${escapeHtml(track)}</b></div>` : "";
+          const dName = (det.customer_name || "").toString().trim();
+          const dPhone = (det.customer_phone || "").toString().trim();
+          const dEmail = (det.customer_email || "").toString().trim();
+          const dAddr = (det.shipping_address || "").toString().trim();
+
+          // Company (B2B) details (optional)
+          const isCompany = !!det.buyer_is_company;
+          const cName = (det.buyer_company_name || "").toString().trim();
+          const cEik = (det.buyer_company_eik || "").toString().trim();
+          const cVat = (det.buyer_company_vat || "").toString().trim();
+          const cAddr = (det.buyer_company_address || "").toString().trim();
+          const companyHtml = isCompany ? `
+            <div style="margin-top:6px">
+              <div><b>Фирма:</b> ${cName ? escapeHtml(cName) : "—"}${cEik ? (" · ЕИК/Булстат: " + escapeHtml(cEik)) : ""}${cVat ? (" · ДДС №: " + escapeHtml(cVat)) : ""}</div>
+              ${cAddr ? `<div><b>Адрес на фирмата:</b> ${escapeHtml(cAddr)}</div>` : ""}
+            </div>
+          ` : "";
+          const customerHtml = (dName || dPhone || dEmail || dAddr || isCompany) ? `
+            <div class="muted" style="margin-bottom:10px">
+              <div><b>Данни за поръчката:</b> ${dName ? escapeHtml(dName) : "—"}${dPhone ? (" · " + escapeHtml(dPhone)) : ""}${dEmail ? (" · " + escapeHtml(dEmail)) : ""}</div>
+              ${dAddr ? `<div><b>Адрес:</b> ${escapeHtml(dAddr)}</div>` : ""}
+              ${companyHtml}
+            </div>
+          ` : "";
+          
+          const itemsListHtml = items.length
+            ? (`<div class="orderItems">` + items.map(it=>{
+                const name = String(it.product_name||"");
+                const size = it.size ? (` · Размер: ${String(it.size)}`) : "";
+                const qty = Number(it.qty||0);
+                const price = fmtMoney((Number(it.unit_price_cents||0) * qty));
+                const img = (it.product_image || "").toString().trim();
+                const imgTag = img ? `<img src="${escapeAttr(img)}" alt="${escapeAttr(name)}" />` : `<img src="${PLACEHOLDER_IMG}" alt="" />`;
+                return `
+                  <div class="orderItem">
+                    ${imgTag}
+                    <div class="meta">
+                      <div class="name">${escapeHtml(name)}</div>
+                      <div class="sub">${qty} бр${size}</div>
+                    </div>
+                    <div class="price">${escapeHtml(price)}</div>
+                  </div>
+                `;
+              }).join("") + `</div>`)
+            : "<div class='muted'>Няма артикули.</div>";
+
+          const invRequested = !!det.invoice_requested;
+          const invNo = (det.invoice_number || "").toString().trim();
+          const invState = invRequested ? "Заявена ✅" : "Не е заявена";
+          const invoiceHtml = `
+            <div class="invoiceBox">
+              <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap">
+                <div>
+                  <div style="font-weight:800">Фактура</div>
+                  <div class="muted">${invState}${invNo ? (" · № " + escapeHtml(invNo)) : ""}</div>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap">
+                  <button class="btn btnInvoiceReq">${invRequested ? "Отбелязано ✅" : "Искам фактура"}</button>
+                  <button class="btn btnInvoicePdf">Изтегли PDF</button>
+                </div>
+              </div>
+              <div class="muted" style="margin-top:10px">
+                PDF фактурата се генерира автоматично от данните в поръчката (име, email, телефон, адрес).
+              </div>
+            </div>
+          `;
+
+          itemsHost.innerHTML = trackHtml + customerHtml + `
+            <div class="tabs">
+              <button class="tabbtn active" data-tab="items">🛍️ Артикули</button>
+              <button class="tabbtn" data-tab="invoice">🧾 Фактура</button>
+            </div>
+            <div class="tabpane" data-pane="items">${itemsListHtml}</div>
+            <div class="tabpane" data-pane="invoice" style="display:none">${invoiceHtml}</div>
+          `;
+
+          // Tabs
+          const tabBtns = Array.from(itemsHost.querySelectorAll(".tabbtn"));
+          const panes = Array.from(itemsHost.querySelectorAll(".tabpane"));
+          tabBtns.forEach(b=> b.addEventListener("click", ()=>{
+            const t = b.getAttribute("data-tab");
+            tabBtns.forEach(x=>x.classList.toggle("active", x===b));
+            panes.forEach(p=> p.style.display = (p.getAttribute("data-pane")===t) ? "" : "none");
+          }));
+
+          // Invoice actions
+          const btnReq = itemsHost.querySelector(".btnInvoiceReq");
+          const btnPdf = itemsHost.querySelector(".btnInvoicePdf");
+          if(btnReq){
+            btnReq.addEventListener("click", async ()=>{
+              if(btnReq.disabled) return;
+              try{
+                btnReq.disabled = true;
+                await apiPost("/api/my/orders/" + encodeURIComponent(o.id) + "/invoice/request", {});
+                btnReq.textContent = "Отбелязано ✅";
+              }catch(e){
+                alert("Грешка: " + (e.message||e));
+              }finally{
+                btnReq.disabled = false;
+              }
+            });
+          }
+          if(btnPdf){
+            btnPdf.addEventListener("click", async ()=>{
+              try{
+                btnPdf.disabled = true;
+                const fn = "invoice_" + (invNo || ("INV-" + (det.order_number||o.id))) + ".pdf";
+                await apiDownloadPdf("/api/my/orders/" + encodeURIComponent(o.id) + "/invoice.pdf", fn);
+              }catch(e){
+                alert("Грешка: " + (e.message||e));
+              }finally{
+                btnPdf.disabled = false;
+              }
+            });
+          }
+
+          itemsHost.style.display = "";
+          btn.textContent = "Скрий";
+        }catch(e){
+          btn.textContent = "Детайли";
+          alert("Грешка: " + (e.message||e));
+        }
+      });
+      host.appendChild(el);
+    }
+  }
+
+  // UI wiring
+  $("tabProfile").addEventListener("click", async ()=>{ setActiveTab("profile"); await loadProfile(); });
+  $("tabOrders").addEventListener("click", async ()=>{ setActiveTab("orders"); await loadOrders(); });
+  $("btnSaveProfile").addEventListener("click", async ()=>{ try{ await saveProfile(); }catch(e){ $("profileHint").textContent = "Грешка: " + (e.message||e); } });
+  $("btnLogout").addEventListener("click", ()=>{ setToken(""); location.href = "/"; });
+
+  (async ()=>{
+    try{
+      await loadMe();
+      await loadProfile();
+    }catch(e){
+      alert("Грешка: " + (e.message||e));
+      location.href = "/";
+    }
+  })();
+</script>
+</body>
+</html>

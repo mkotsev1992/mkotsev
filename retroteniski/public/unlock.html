@@ -1,0 +1,17 @@
+<!doctype html><html lang="bg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Заключен сайт</title></head><body style="font-family:system-ui,Segoe UI,Arial,sans-serif;max-width:820px;margin:40px auto;padding:0 14px;">
+<h1>🔒 Сайтът е заключен</h1>
+<p>Копирай <b>Challenge</b>, генерирай <b>Unlock Code</b> офлайн (Ed25519) и го въведи.</p>
+<p><b>Период:</b> <span id="period">...</span></p>
+<label>Challenge</label><br>
+<textarea id="challenge" rows="2" style="width:100%;padding:10px;" readonly></textarea>
+<br><br>
+<label>Unlock Code</label><br>
+<textarea id="code" rows="2" style="width:100%;padding:10px;"></textarea>
+<br><br>
+<button id="btn" style="padding:10px 14px;">Отключи</button>
+<span id="msg" style="margin-left:10px;"></span>
+<script>
+(async()=>{try{const r=await fetch('/api/unlock/challenge',{cache:'no-store'});const j=await r.json();document.getElementById('period').textContent=j.period||'';document.getElementById('challenge').value=j.challenge||'';}catch(e){document.getElementById('msg').textContent='Грешка при зареждане.';}})();
+document.getElementById('btn').onclick=async()=>{const code=document.getElementById('code').value.trim();if(!code){document.getElementById('msg').textContent='Липсва код.';return;}const r=await fetch('/api/unlock/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});const j=await r.json().catch(()=>({}));if(r.ok&&j.ok){location.href='/';}else{document.getElementById('msg').textContent='Грешен код. '+(j.error||'');}};
+</script>
+</body></html>

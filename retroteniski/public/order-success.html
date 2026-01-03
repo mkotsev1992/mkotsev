@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Поръчката е приета</title>
+  <link rel="stylesheet" href="/css/style.css?v=v220">
+  <link rel="stylesheet" href="/css/modern.css?v=v220">
+  <style>
+    /* Success page layout (use site's global header/buttons for 1:1 look) */
+    .pageWrap{ max-width: 1100px; margin: 0 auto; padding: 18px 14px 60px; }
+    .successHero{ display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap; margin: 10px 0 14px; }
+    .successHero h1{ margin:0; font-size: 22px; }
+    .successHero p{ margin:6px 0 0; opacity:.9; }
+    .btnRow{ display:flex; gap:10px; flex-wrap:wrap; }
+    /* Card that matches container look */
+    .cardX{ background:#fff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 14px; }
+    .good{ color:#2ecc71; font-weight:700; }
+    .muted{ opacity:.8; }
+    .kv{ display:grid; grid-template-columns: 1fr 1fr; gap:10px 14px; }
+    .kv .k{ opacity:.8; font-size: 12px; text-transform: uppercase; letter-spacing:.06em; }
+    .kv .v{ font-weight: 650; word-break: break-word; }
+    .tbl{ width:100%; border-collapse:collapse; margin-top: 10px; }
+    .tbl th, .tbl td{ text-align:left; padding: 8px 6px; border-bottom: 1px solid #eef2f7; vertical-align: top; }
+    .pill{ display:inline-flex; padding: 4px 8px; border-radius: 999px; font-size: 12px; font-weight:700; border: 1px solid #e5e7eb; background:#f8fafc; }
+    .pill.green{ background: rgba(46, 204, 113, .14); border-color: rgba(46, 204, 113, .30); color:#14532d; }
+    .pill.gray{ background:#f1f5f9; color:#111; }
+    .pill.red{ background: rgba(231, 76, 60, .12); border-color: rgba(231,76,60,.25); color:#7f1d1d; }
+    .topNote{ margin-top: 8px; }
+    .warnBox{ margin-top:10px; padding:10px 12px; border-radius:12px; border:1px solid rgba(231,76,60,.25); background: rgba(231,76,60,.08); }
+    .warnBox b{ color:#7f1d1d; }
+    /* Print */
+    @media print{
+      header, .btnRow, .topNote{ display:none !important; }
+      body{ background:#fff !important; color:#000 !important; }
+      .cardX{ background:#fff !important; border: 1px solid #ddd !important; }
+      .pill{ border: 1px solid #999 !important; color:#000 !important; background:#fff !important; }
+      .tbl th, .tbl td{ border-bottom:1px solid #ddd !important; }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Header copied 1:1 from the home page for a consistent look -->
+  <header>
+    <div class="brand" style="cursor:pointer" onclick="location.href='/'">
+      <div class="logo"></div>
+      <h1>RETRO ТЕНИСКИ</h1>
+    </div>
+    <div class="actions">
+      <span class="pill" id="userBadge"><span class="dot"></span> Гост</span>
+      <button class="btn secondary" id="btnAccount" style="display:none">Акаунт</button>
+      <button class="btn secondary" id="btnAdminRemoved" style="display:none">Админ</button>
+      <button class="btn primary" id="btnCart">Количка (<span id="cartCount">0</span>)</button>
+    </div>
+  </header>
+
+  <!-- same placeholders as the home page (kept empty here) -->
+  <div id="catBar" class="catBar" aria-label="Категории"></div>
+  <div id="catDropdown" class="catDropdown" aria-hidden="true"></div>
+  <div id="freeShipBar" class="freeShipBar" aria-live="polite" style="display:none"></div>
+
+  <div class="pageWrap">
+    <div class="successHero">
+      <div>
+        <h1><span class="good">Поръчката е приета!</span></h1>
+        <p class="muted">Тук са всички детайли. Запази <b>№ поръчка</b> и <b>телефон</b> — с тях можеш да я проследиш от „Проследи поръчка“.</p>
+      </div>
+      <div class="btnRow">
+        <button class="btn secondary" id="btnPrint" type="button">🖨️ Печат</button>
+        <button class="btn secondary" id="btnShot" type="button">📸 Екранна снимка</button>
+        <a class="btn" id="btnTrack" href="/track.html" style="text-decoration:none">Проследи поръчка</a>
+      </div>
+    </div>
+
+    <div class="cardX" id="orderCard">
+      <div id="trkMsg" class="topNote"></div>
+      <div id="trkResult" style="margin-top:10px;"></div>
+      <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+        <button class="btn secondary" id="btnCopy" type="button" style="display:none;">📋 Копирай № и телефон</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script>
+  (function(){
+    const msg = document.getElementById('trkMsg');
+    const resBox = document.getElementById('trkResult');
+    const btnCopy = document.getElementById('btnCopy');
+    const btnPrint = document.getElementById('btnPrint');
+    const btnShot = document.getElementById('btnShot');
+    const btnTrack = document.getElementById('btnTrack');
+    const orderCard = document.getElementById('orderCard');
+    const btnCart = document.getElementById('btnCart');
+    const cartCountEl = document.getElementById('cartCount');
+
+    // Keep header behaviour consistent with the home page
+    try{
+      const cart = JSON.parse(localStorage.getItem('cart_v1')||'[]');
+      const cnt = Array.isArray(cart) ? cart.reduce((s,it)=>s + Number(it.qty||0), 0) : 0;
+      if (cartCountEl) cartCountEl.textContent = String(cnt||0);
+    }catch(_e){ /* ignore */ }
+    if (btnCart) btnCart.onclick = () => { location.href = '/'; };
+
+    function esc(s){
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    function normPhone(v){ return String(v||'').replace(/\D/g,''); }
+    function fmtMoneyCents(c){ return (Number(c||0)/100).toFixed(2) + ' €'; }
+function paymentLabel(pm){
+  const up = String(pm||'').trim().toUpperCase();
+  if(!up) return '—';
+  if(up==='COD' || up==='CASH_ON_DELIVERY' || up==='CASH' || up==='НАЛОЖЕН' || up==='НАЛОЖЕН ПЛАТЕЖ') return 'Наложен платеж';
+  if(up==='CARD' || up==='STRIPE') return 'Карта';
+  return pm;
+}
+    function fmtDate(ts){
+      try{
+        const d = new Date(ts);
+        return d.toLocaleString('bg-BG', { year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' });
+      }catch(_){ return String(ts||''); }
+    }
+    function statusLabel(s){
+      const up = String(s||'').toUpperCase();
+      if(up==='SHIPPED') return ['Изпратена','green'];
+      if(up==='PROCESSING') return ['В процес','gray'];
+      if(up==='CANCELLED') return ['Отказана','red'];
+      if(up==='NEW') return ['Нова','gray'];
+      return [up || '—','gray'];
+    }
+
+    function render(data, phone){
+      const o = data.order || {};
+      const items = Array.isArray(data.items) ? data.items : [];
+      const [stTxt, stCls] = statusLabel(o.status);
+
+      const shipping = o.shipping_address ? String(o.shipping_address) : '';
+      const method = o.shipping_method ? String(o.shipping_method) : '';
+      const courier = o.courier ? String(o.courier) : '';
+      const pay = o.payment_method ? String(o.payment_method) : '';
+      const payLbl = paymentLabel(pay);
+      const tracking = o.tracking_number ? String(o.tracking_number) : '';
+      const shipFeeCents = (o.shipping_fee_cents!=null ? Number(o.shipping_fee_cents) : 0);
+      const shipFeeTxt = fmtMoneyCents(shipFeeCents);
+
+      const orderNo = o.order_number || ('#'+o.id);
+      // Success message + optional warning for customers with incorrect history
+      let warnHtml = '';
+      if (o.has_incorrect_history) {
+        const on = Array.isArray(o.incorrect_history_matched_on) ? o.incorrect_history_matched_on : [];
+        const onTxt = on.length ? ('Съвпадение по: ' + on.map(x=>({phone:'телефон',email:'имейл',name:'име'}[x]||x)).join(', ')) : '';
+        warnHtml = `
+          <div class="warnBox">
+            <b>Вие сте намерен(а) в базата с некоректни поръчки.</b>
+            <div class="muted" style="margin-top:4px; font-size:13px;">${esc(onTxt)}</div>
+            <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <button class="btn secondary" id="btnResolve" type="button">Свържи се с нас</button>
+              <span class="muted" style="font-size:13px;">Ако е станала грешка, пиши ни и ще съдействаме.</span>
+            </div>
+          </div>
+        `;
+      }
+      msg.innerHTML = '<span class="pill green">Поръчката е намерена</span> <span class="muted">№ ' + esc(orderNo) + '</span>' + warnHtml;
+
+      // Wire the "resolve" button (opens Inquiry with a pre-filled message)
+      const btnResolve = document.getElementById('btnResolve');
+      if (btnResolve) {
+        btnResolve.onclick = () => {
+          try{
+            const prefill = {
+              subject: `Некоректна поръчка — молба за съдействие (${orderNo})`,
+              message: `Здравейте,\n\nПолучих съобщение, че съм намерен(а) в базата с некоректни поръчки. Моля за съдействие и проверка.\n\n№ поръчка: ${orderNo}\nИме: ${o.customer_name || ''}\nТелефон: ${o.customer_phone || ''}\nИмейл: ${o.customer_email || ''}\n\nБлагодаря!`,
+              name: o.customer_name || '',
+              phone: o.customer_phone || '',
+              email: o.customer_email || ''
+            };
+            localStorage.setItem('inquiry_prefill', JSON.stringify(prefill));
+          }catch(_e){}
+          location.href = '/inquiry.html';
+        };
+      }
+
+      let itemsHtml = '';
+      if(items.length){
+        itemsHtml += '<table class="tbl"><thead><tr><th>Артикул</th><th>Qty</th><th>Ед. цена</th><th>Сума</th></tr></thead><tbody>';
+        for(const it of items){
+          const name = it.product_name || it.name || ('#'+(it.product_id||''));
+          const qty = Number(it.qty||0);
+          const unit = Number(it.unit_price_cents ?? it.unit_price ?? it.price_cents ?? 0);
+          const line = qty * unit;
+          itemsHtml += '<tr>'
+            + '<td>' + esc(name)
+            + (it.size ? ('<div class="muted" style="font-size:12px;margin-top:2px;">Размер: '+esc(it.size)+'</div>') : '')
+            + (it.sku ? ('<div class="muted" style="font-size:12px;">SKU: '+esc(it.sku)+'</div>') : '')
+            + '</td>'
+            + '<td>' + esc(qty) + '</td>'
+            + '<td>' + esc(fmtMoneyCents(unit)) + '</td>'
+            + '<td>' + esc(fmtMoneyCents(line)) + '</td>'
+            + '</tr>';
+        }
+        itemsHtml += '</tbody></table>';
+      }else{
+        itemsHtml = '<div class="muted">Няма артикули.</div>';
+      }
+
+      resBox.innerHTML = `
+        <div class="kv">
+          <div>
+            <div class="k">Номер на поръчка</div>
+            <div class="v">${esc(orderNo)}</div>
+          </div>
+          <div>
+            <div class="k">Статус</div>
+            <div class="v"><span class="pill ${esc(stCls)}">${esc(stTxt)}</span></div>
+          </div>
+
+          <div>
+            <div class="k">Дата</div>
+            <div class="v">${esc(fmtDate(o.created_at))}</div>
+          </div>
+          <div>
+            <div class="k">Телефон</div>
+            <div class="v">${esc(o.customer_phone || '')}</div>
+          </div>
+
+          <div>
+            <div class="k">Име</div>
+            <div class="v">${esc(o.customer_name || '')}</div>
+          </div>
+          <div>
+            <div class="k">Имейл</div>
+            <div class="v">${esc(o.customer_email || '')}</div>
+          </div>
+
+          <div>
+            <div class="k">Доставка</div>
+            <div class="v">${esc([courier, method].filter(Boolean).join(' • ') || '—')}</div>
+          </div>
+          <div>
+            <div class="k">Цена доставка</div>
+            <div class="v">${shipFeeCents ? esc(shipFeeTxt) : '—'}</div>
+          </div>
+          <div>
+            <div class="k">Проследяване</div>
+            <div class="v">${tracking ? esc(tracking) : '—'}</div>
+          </div>
+
+          <div style="grid-column:1/-1">
+            <div class="k">Адрес / офис</div>
+            <div class="v">${shipping ? esc(shipping) : '—'}</div>
+          </div>
+
+          <div>
+            <div class="k">Плащане</div>
+            <div class="v">${esc(payLbl || '—')}</div>
+          </div>
+          <div>
+            <div class="k">Сума</div>
+            <div class="v">${esc(fmtMoneyCents(o.total_cents || 0))}</div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px">
+          <div class="k" style="margin-bottom:6px">Артикули</div>
+          ${itemsHtml}
+        </div>
+      `;
+
+      // Buttons
+      btnCopy.style.display = 'inline-flex';
+      btnCopy.onclick = async () => {
+        const txt = `№ поръчка: ${orderNo}\nТелефон: ${o.customer_phone || ''}`;
+        try{
+          await navigator.clipboard.writeText(txt);
+          msg.innerHTML = '<span class="pill green">Копирано ✅</span> <span class="muted">Данните са в клипборда</span>';
+          setTimeout(()=>{ msg.innerHTML = '<span class="pill green">Поръчката е намерена</span> <span class="muted">№ ' + esc(orderNo) + '</span>'; }, 2200);
+        }catch(_){
+          alert(txt);
+        }
+      };
+
+      const phoneQ = encodeURIComponent(phone);
+      btnTrack.href = `/track.html?order=${encodeURIComponent(orderNo)}&phone=${phoneQ}`;
+
+      // NOTE: Invoice download button intentionally removed from the "Поръчката е приета" page.
+      // Invoice is available only from "Проследи поръчка" when the order reaches the allowed statuses.
+
+      // Print & screenshot
+      btnPrint.onclick = () => window.print();
+      btnShot.onclick = async () => {
+        if(!window.html2canvas){
+          alert('Неуспешно зареждане на функцията за екранна снимка. Опитай отново.');
+          return;
+        }
+        const prev = msg.innerHTML;
+        msg.innerHTML = '<span class="pill gray">Създавам изображение…</span>';
+        try{
+          // Force a light background so the exported PNG keeps the site's blue/white look.
+          const canvas = await html2canvas(orderCard, { backgroundColor: '#f6f6f6', scale: 2, useCORS: true });
+          const a = document.createElement('a');
+          a.download = `order_${String(orderNo).replace(/[^a-z0-9_-]+/gi,'_')}.png`;
+          a.href = canvas.toDataURL('image/png');
+          a.click();
+          msg.innerHTML = '<span class="pill green">Готово ✅</span> <span class="muted">Снимката е изтеглена</span>';
+          setTimeout(()=>{ msg.innerHTML = prev; }, 2200);
+        }catch(e){
+          console.error(e);
+          msg.innerHTML = '<span class="pill red">Грешка</span> <span class="muted">Неуспешна екранна снимка</span>';
+        }
+      };
+    }
+
+    async function load(){
+      const qs = new URLSearchParams(location.search);
+      const order = (qs.get('order') || '').trim();
+      const phone = (qs.get('phone') || '').trim();
+      if(!order || normPhone(phone).length < 6){
+        msg.innerHTML = '<span class="pill red">Липсват данни</span> <span class="muted">Отвори страницата от количката или въведи № и телефон в „Проследи поръчка“.</span>';
+        resBox.innerHTML = '';
+        return;
+      }
+      msg.innerHTML = '<span class="pill gray">Зареждане…</span>';
+      try{
+        const r = await fetch(`/api/track/order?order=${encodeURIComponent(order)}&phone=${encodeURIComponent(phone)}`, { cache:'no-store' });
+        const j = await r.json().catch(()=>null);
+        if(!r.ok || !j || j.error){
+          msg.innerHTML = '<span class="pill red">Не е намерена</span> <span class="muted">Провери № поръчка и телефон.</span>';
+          resBox.innerHTML = '';
+          return;
+        }
+        render(j, phone);
+      }catch(e){
+        console.error(e);
+        msg.innerHTML = '<span class="pill red">Грешка</span> <span class="muted">Пробвай пак след малко.</span>';
+        resBox.innerHTML = '';
+      }
+    }
+
+    load();
+  })();
+  </script>
+</body>
+</html>

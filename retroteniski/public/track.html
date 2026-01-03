@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Проследи поръчка</title>
+  <link rel="stylesheet" href="/css/modern.css?v=v69" />
+  <link rel="stylesheet" href="/css/style.css?v=v69" />
+  <style>
+    .trkWrap{ max-width:920px; margin:0 auto; padding:28px 16px 80px; }
+    .trkCard{ background:#fff; border-radius:16px; box-shadow:0 10px 28px rgba(0,0,0,.08); padding:18px; }
+    .trkTitle{ font-size:22px; font-weight:900; margin:0 0 6px; }
+    .trkSub{ color:rgba(0,0,0,.65); margin:0 0 16px; }
+    .trkGrid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .trkGrid .full{ grid-column:1 / -1; }
+    .trkInput{
+      width:100%; padding:12px 12px; border:1px solid rgba(0,0,0,.14); border-radius:12px; font:inherit;
+      background:#fff;
+    }
+    .trkRow{ display:flex; gap:10px; align-items:center; justify-content:flex-end; margin-top:14px; flex-wrap:wrap; }
+    .trkBtn{
+      height:44px; padding:0 16px; border:none; border-radius:12px; font-weight:900; cursor:pointer;
+      background:#111; color:#fff;
+    }
+    .trkBtn:disabled{ opacity:.6; cursor:not-allowed; }
+    .trkGhost{ background:transparent; color:#111; border:1px solid rgba(0,0,0,.18); }
+    .trkMsg{ margin-top:12px; font-weight:800; }
+    .trkBox{ margin-top:18px; border:1px solid rgba(0,0,0,.12); border-radius:16px; padding:14px; display:none; }
+    .kv{ display:flex; gap:10px; flex-wrap:wrap; color:rgba(0,0,0,.7); font-weight:700; }
+    .kv b{ color:#111; }
+    .pill{ display:inline-flex; align-items:center; gap:8px; padding:6px 10px; border-radius:999px; font-weight:900; font-size:12px; background:rgba(0,0,0,.06); }
+    .pill.ok{ background:rgba(47,111,58,.12); color:#2f6f3a; }
+    .pill.warn{ background:rgba(176,0,32,.10); color:#b00020; }
+    .items{ margin-top:12px; display:grid; gap:10px; }
+    .item{ display:flex; gap:12px; align-items:flex-start; border:1px solid rgba(0,0,0,.10); border-radius:14px; padding:10px; }
+    .item img{ width:64px; height:64px; object-fit:cover; border-radius:12px; border:1px solid rgba(0,0,0,.10); background:#fff; }
+    .muted{ color:rgba(0,0,0,.60); }
+    @media (max-width:760px){ .trkGrid{ grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <div class="trkWrap">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px">
+      <a href="/" style="text-decoration:none;font-weight:900;color:#111">← Към магазина</a>
+      <div style="font-weight:800;color:rgba(0,0,0,.55)">Проследи поръчка</div>
+    </div>
+
+    <div class="trkCard">
+      <h1 class="trkTitle">Проследи поръчка</h1>
+      <p class="trkSub">Въведи <b>номер на поръчка</b> и <b>телефон</b>. Ако има съвпадение, ще видиш детайли и ще можеш да свалиш фактура.</p>
+
+      <form id="trkForm">
+        <div class="trkGrid">
+          <div>
+            <input id="trkOrder" class="trkInput" placeholder="Номер на поръчка (напр. RT-20260102-000123 или 123)" maxlength="40" required />
+          </div>
+          <div>
+            <input id="trkPhone" class="trkInput" placeholder="Телефон" maxlength="40" required />
+          </div>
+        </div>
+
+        <div class="trkRow">
+          <button type="button" class="trkBtn trkGhost" id="trkClear">Изчисти</button>
+          <button type="submit" class="trkBtn" id="trkSearch">Провери</button>
+        </div>
+        <div id="trkMsg" class="trkMsg"></div>
+      </form>
+
+      <div id="trkResult" class="trkBox"></div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  const form = document.getElementById('trkForm');
+  const msg = document.getElementById('trkMsg');
+  const btn = document.getElementById('trkSearch');
+  const clearBtn = document.getElementById('trkClear');
+  const resBox = document.getElementById('trkResult');
+
+  function esc(s){
+    return String(s||'').replace(/[&<>\"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
+  }
+  function normPhone(v){ return String(v||'').replace(/\D/g,''); }
+  function fmtMoneyCents(c){ return (Number(c||0)/100).toFixed(2) + ' €'; }
+  function fmtDate(ts){
+    try{
+      const d = new Date(ts);
+      if(!isFinite(d)) return '';
+      const dd = String(d.getDate()).padStart(2,'0');
+      const mm = String(d.getMonth()+1).padStart(2,'0');
+      const yy = d.getFullYear();
+      const hh = String(d.getHours()).padStart(2,'0');
+      const mi = String(d.getMinutes()).padStart(2,'0');
+      return `${dd}.${mm}.${yy} ${hh}:${mi}`;
+    }catch(e){ return ''; }
+  }
+
+  function setMsg(t, ok){
+    msg.textContent = t || '';
+    msg.style.color = ok ? '#2f6f3a' : '#b00020';
+  }
+
+  function render(order, items, phoneDigits){
+    const st = String(order.status||'').toUpperCase();
+    const pillClass = (st==='CANCELLED') ? 'pill warn' : (st==='SHIPPED' ? 'pill ok' : 'pill');
+    const pillText = st==='PENDING' ? 'Нова' : st==='PROCESSING' ? 'В процес' : st==='SHIPPED' ? 'Изпратена' : st==='CANCELLED' ? 'Отказана' : st;
+
+    const invAvailable = !!order.invoice_available;
+    const stUp2 = String(order.status||'').toUpperCase();
+    const invAllowed = invAvailable && (stUp2==='PENDING' || stUp2==='SHIPPED');
+    let invBtn = '';
+    if(stUp2==='CANCELLED'){
+      invBtn = `<span class="pill warn">За отказана поръчка не се издава фактура</span>`;
+    }else if(invAllowed){
+      invBtn = `
+        <a class="trkBtn" style="text-decoration:none" href="/api/track/order/${order.id}/invoice.pdf?phone=${encodeURIComponent(phoneDigits)}" target="_blank" rel="noopener">Свали фактура</a>
+      `;
+    }else{
+      invBtn = '';
+    }
+
+    const itemsHtml = (items||[]).map(it=>{
+      const img = it.product_image ? esc(it.product_image) : '';
+      const imgTag = img ? `<img src="${img}" alt="">` : `<img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22800%22 height=%22800%22%3E%3Crect width=%22100%25%22 height=%22100%25%22 fill=%22%23f2f2f2%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22%23999%22 font-size=%2224%22%3E%D0%9D%D1%8F%D0%BC%D0%B0%20%D1%81%D0%BD%D0%B8%D0%BC%D0%BA%D0%B0%3C/text%3E%3C/svg%3E" alt="">`;
+      const name = esc(it.product_name||'');
+      const sku = it.sku ? ` • SKU: ${esc(it.sku)}` : '';
+      const size = it.size ? ` • Размер: ${esc(it.size)}` : '';
+      return `
+        <div class="item">
+          ${imgTag}
+          <div style="flex:1">
+            <div style="font-weight:900">${name}</div>
+            <div class="muted">${it.qty} × ${fmtMoneyCents(it.unit_price_cents)}${size}${sku}</div>
+          </div>
+          <div style="font-weight:900">${fmtMoneyCents((Number(it.unit_price_cents||0)*Number(it.qty||0)))} </div>
+        </div>
+      `;
+    }).join('') || `<div class="muted" style="font-weight:800">Няма артикули.</div>`;
+
+    resBox.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <div style="font-size:18px;font-weight:1000">Поръчка ${esc(order.order_number || order.id)}</div>
+        <div class="${pillClass}">${esc(pillText)}</div>
+      </div>
+      <div class="kv" style="margin-top:10px">
+        <div><b>Дата:</b> ${esc(fmtDate(order.created_at) || '')}</div>
+        <div><b>Име:</b> ${esc(order.customer_name||'')}</div>
+        <div><b>Телефон:</b> ${esc(order.customer_phone||'')}</div>
+        ${order.customer_email ? `<div><b>Имейл:</b> ${esc(order.customer_email)}</div>`:''}
+      </div>
+      <div class="kv" style="margin-top:8px">
+        <div><b>Доставка:</b> ${esc(order.shipping_address||'')}</div>
+        ${order.tracking_number ? `<div><b>Тракинг:</b> ${esc(order.tracking_number)}</div>`:''}
+      </div>
+      <div class="kv" style="margin-top:8px">
+        <div><b>Сума:</b> ${esc(fmtMoneyCents(order.total_cents))}</div>
+      </div>
+
+      <div style="display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:12px;flex-wrap:wrap">
+        ${invBtn}
+      </div>
+
+      <div style="margin-top:14px;font-weight:1000">Артикули</div>
+      <div class="items">${itemsHtml}</div>
+    `;
+    // .trkBox is display:none by default in CSS; explicitly show it when we have content.
+    resBox.style.display = 'block';
+  }
+
+  if(clearBtn) clearBtn.onclick = ()=>{
+    form.reset();
+    resBox.style.display = 'none';
+    resBox.innerHTML = '';
+    setMsg('', true);
+  };
+
+  form.addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    setMsg('', true);
+    resBox.style.display = 'none';
+    resBox.innerHTML = '';
+
+    const order = String(document.getElementById('trkOrder').value||'').trim();
+    const phone = String(document.getElementById('trkPhone').value||'').trim();
+    const phoneDigits = normPhone(phone);
+
+    if(!order || phoneDigits.length < 6){
+      setMsg('Моля, въведи номер на поръчка и валиден телефон.', false);
+      return;
+    }
+
+    btn.disabled = true;
+    try{
+      const url = `/api/track/order?order=${encodeURIComponent(order)}&phone=${encodeURIComponent(phoneDigits)}&_t=${Date.now()}`;
+      const r = await fetch(url, { cache:'no-store' });
+      const j = await r.json().catch(()=> ({}));
+      if(!r.ok){
+        if(r.status===404){
+          throw new Error('Няма намерена поръчка с тези данни. Провери номера и телефона.');
+        }
+        throw new Error(j.message || j.error || 'Грешка при проверка');
+      }
+      render(j.order, j.items, phoneDigits);
+      setMsg('Поръчката е намерена.', true);
+    }catch(err){
+      setMsg(String(err.message || err), false);
+    }finally{
+      btn.disabled = false;
+    }
+  });
+
+  // Prefill from query string (optional)
+  try{
+    const qs = new URLSearchParams(location.search);
+    const qOrder = (qs.get('order')||'').trim();
+    const qPhone = (qs.get('phone')||'').trim();
+    if(qOrder) document.getElementById('trkOrder').value = qOrder;
+    if(qPhone) document.getElementById('trkPhone').value = qPhone;
+    if(qOrder && qPhone){
+      // Auto search
+      form.dispatchEvent(new Event('submit', { cancelable:true }));
+    }
+  }catch(e){}
+
+})();
+</script>
+</body>
+</html>

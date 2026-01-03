@@ -1,0 +1,178 @@
+<!-- VERSION: v138 -->
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="description" id="metaDescription" content="Виж детайли за продукта в Ретро Тениски."/>
+<meta property="og:type" content="product"/>
+<meta property="og:site_name" content="Ретро Тениски"/>
+<meta property="og:title" id="ogTitle" content="Продукт | Ретро Тениски"/>
+<meta property="og:description" id="ogDescription" content="Виж детайли за продукта в Ретро Тениски."/>
+<meta property="og:image" id="ogImage" content="/og-image.svg"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" id="twTitle" content="Продукт | Ретро Тениски"/>
+<meta name="twitter:description" id="twDescription" content="Виж детайли за продукта в Ретро Тениски."/>
+<meta name="twitter:image" id="twImage" content="/og-image.svg"/>
+<link rel="canonical" id="canonicalLink" href=""/>
+
+<title>Продукт</title>
+<link rel="stylesheet" href="/css/modern.css">
+<style>
+  .pvStage{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#eaf2ff}
+  .pvStage img{width:100%;max-height:420px;object-fit:cover;display:block}
+  .pvNav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.45);background:rgba(15,23,42,.55);color:#fff;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px)}
+  .pvNav.prev{left:12px}
+  .pvNav.next{right:12px}
+  .pvThumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .pvThumb{width:66px;height:66px;border-radius:14px;border:1px solid var(--line);background:#fff;cursor:pointer;overflow:hidden;opacity:.85}
+  .pvThumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .pvThumb.is-active{outline:3px solid rgba(15,107,220,.25);opacity:1}
+</style>
+</head>
+<body>
+<div style='padding:8px 12px;background:#111;color:#fff;font-family:system-ui'>Product (v63)</div>
+
+<header>
+  <h1>RetroТениски</h1>
+  <nav><a href="/">Магазин</a></nav>
+</header>
+
+<div class="container" style="margin-top:14px">
+  <div class="card" id="product" style="padding:16px"></div>
+</div>
+
+<script>
+(function(){
+  const id = Number(new URLSearchParams(window.location.search).get("id") || 0);
+  const host = document.getElementById("product");
+  // Prices are stored in EUR cents
+  const fmtLv = (cents)=> ((Number(cents||0)/100)).toFixed(2) + " €";
+
+  function readCart(){
+    try { return JSON.parse(localStorage.getItem("cart_v1")||"[]"); } catch { return []; }
+  }
+  function writeCart(items){
+    localStorage.setItem("cart_v1", JSON.stringify(items));
+  }
+  function addToCart(p, size, qty){
+    const items = readCart();
+    const key = `${p.id}:${size||""}`;
+    const found = items.find(x => x.key === key);
+    if(found) found.qty += qty;
+    else items.push({ key, product_id: p.id, size: size||"", qty });
+    writeCart(items);
+    alert("Добавено в количката");
+  }
+
+  function setSeoForProduct(p){
+    try{
+      const name = String(p.title||p.name||'').trim() || 'Продукт';
+      const cat = String(p.category||'').trim();
+      const sc = String(p.subcategory||'').trim();
+      const price = (p.price!=null?String(p.price):'').trim();
+      const parts = [name];
+      if(cat) parts.push(cat);
+      document.title = parts.join(' | ') + ' | Ретро Тениски';
+      const desc = `${name}${cat?(' • ' + cat):''}${sc?(' / ' + sc):''}${price?(' • ' + price + ' лв.'):''} — Ретро Тениски.`;
+      const md = document.getElementById('metaDescription');
+      if(md) md.setAttribute('content', desc);
+      const ogt = document.getElementById('ogTitle'); if(ogt) ogt.setAttribute('content', document.title);
+      const ogd = document.getElementById('ogDescription'); if(ogd) ogd.setAttribute('content', desc);
+      const twt = document.getElementById('twTitle'); if(twt) twt.setAttribute('content', document.title);
+      const twd = document.getElementById('twDescription'); if(twd) twd.setAttribute('content', desc);
+      const img = String(p.image||p.image_url||'').trim();
+      if(img){
+        const abs = img.startsWith('http') ? img : (location.origin + img);
+        const ogi = document.getElementById('ogImage'); if(ogi) ogi.setAttribute('content', abs);
+        const twi = document.getElementById('twImage'); if(twi) twi.setAttribute('content', abs);
+      }
+      const canon = document.getElementById('canonicalLink');
+      if(canon) canon.setAttribute('href', location.origin + location.pathname + location.search);
+    }catch(e){}
+  }
+
+  function render(p){
+      setSeoForProduct(p);
+
+    const sizes = Array.isArray(p.sizes) && p.sizes.length ? p.sizes : ["S","M","L","XL"];
+    const imgs = (Array.isArray(p.image_urls) ? p.image_urls : []).map(x=>String(x||"").trim()).filter(Boolean).slice(0,12);
+    if(!imgs.length && p.image_url) imgs.push(String(p.image_url));
+    if(!imgs.length) imgs.push("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22800%22 height=%22800%22%3E%3Crect width=%22100%25%22 height=%22100%25%22 fill=%22%23f2f2f2%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22%23999%22 font-size=%2224%22%3E%D0%9D%D1%8F%D0%BC%D0%B0%20%D1%81%D0%BD%D0%B8%D0%BC%D0%BA%D0%B0%3C/text%3E%3C/svg%3E");
+    host.innerHTML = `
+      <div class="grid2" style="align-items:start">
+        <div>
+          <div class="pvStage">
+            <button class="pvNav prev" id="pvPrev" type="button" aria-label="Предишна снимка">‹</button>
+            <img id="pvImg" src="${imgs[0]}" alt="" />
+            <button class="pvNav next" id="pvNext" type="button" aria-label="Следваща снимка">›</button>
+          </div>
+          <div class="pvThumbs" id="pvThumbs" aria-label="Галерия"></div>
+        </div>
+        <div class="grid">
+          <div class="row">
+            <div class="chip">${p.category || "Други"}</div>
+            <div class="badge ${Number(p.stock_qty||0)<=0?'danger':''}">${Number(p.stock_qty||0)>0?('Наличност: '+p.stock_qty):'Изчерпан'}</div>
+          </div>
+          <h2 style="margin:4px 0">${p.name || ""}</h2>
+          ${p.sku ? `<div class="muted">SKU: <b>${p.sku}</b></div>` : ""}
+          <div class="price" style="margin-top:8px">${fmtLv(p.price_cents)}</div>
+          ${p.short_desc ? `<div class="muted">${p.short_desc}</div>` : ""}
+          ${p.description ? `<div class="muted" style="white-space:pre-wrap">${p.description}</div>` : ""}
+          ${Array.isArray(p.tags)&&p.tags.length ? `<div class="muted"><b>Тагове:</b> ${p.tags.join(", ")}</div>` : ""}
+
+          <div class="grid2" style="margin-top:10px">
+            <select id="size" class="input">
+              ${sizes.map(s=>`<option value="${s}">${s}</option>`).join("")}
+            </select>
+            <input id="qty" class="input" type="number" min="1" value="1" />
+          </div>
+
+          <button class="btn primary" id="addBtn" ${Number(p.stock_qty||0)<=0?'disabled':''}>Добави в количката</button>
+        </div>
+      </div>
+    `;
+    document.getElementById("addBtn").onclick = ()=>{
+      const size = document.getElementById("size").value || "";
+      const qty = Math.max(1, Number(document.getElementById("qty").value || 1));
+      addToCart(p, size, qty);
+    };
+
+    // gallery wiring
+    let idx = 0;
+    const imgEl = document.getElementById("pvImg");
+    const thumbs = document.getElementById("pvThumbs");
+    const prev = document.getElementById("pvPrev");
+    const next = document.getElementById("pvNext");
+    const setIdx = (i)=>{
+      idx = (i + imgs.length) % imgs.length;
+      imgEl.src = imgs[idx];
+      thumbs.querySelectorAll(".pvThumb").forEach((b, bi)=> b.classList.toggle("is-active", bi===idx));
+      const dis = imgs.length<=1;
+      prev.disabled = dis; next.disabled = dis;
+    };
+    thumbs.innerHTML = imgs.map((s,i)=>`<button type="button" class="pvThumb ${i===0?'is-active':''}" data-i="${i}"><img src="${s}" alt=""></button>`).join("");
+    thumbs.querySelectorAll("[data-i]").forEach(b=> b.addEventListener("click", ()=> setIdx(Number(b.getAttribute("data-i")||0))));
+    prev.addEventListener("click", ()=> setIdx(idx-1));
+    next.addEventListener("click", ()=> setIdx(idx+1));
+    setIdx(0);
+  }
+
+  async function load(){
+    if(!id){ host.innerHTML = "<div class='muted'>Липсва ID на продукт.</div>"; return; }
+    try{
+      const r = await fetch("/api/products");
+      const list = await r.json();
+      const p = Array.isArray(list) ? list.find(x=>Number(x.id)===id) : null;
+      if(!p){ host.innerHTML = "<div class='muted'>Продуктът не е намерен.</div>"; return; }
+      render(p);
+    }catch(e){
+      host.innerHTML = "<div class='muted'>Грешка при зареждане.</div>";
+    }
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>

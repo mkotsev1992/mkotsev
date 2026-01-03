@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Unlock Code генератор (офлайн) – Ed25519</title>
+  <style>
+    body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:24px;max-width:900px}
+    textarea{width:100%;padding:10px;border:1px solid #ccc;border-radius:10px;font-size:14px}
+    button{padding:10px 14px;border-radius:12px;border:0;background:#111827;color:#fff;cursor:pointer;font-weight:700}
+    .muted{color:#6b7280;font-size:13px}
+    .card{border:1px solid #e5e7eb;border-radius:16px;padding:16px;background:#fff}
+    .row{display:grid;gap:12px}
+  </style>
+</head>
+<body>
+  <h1>Офлайн генератор на Unlock Code (Ed25519)</h1>
+  <p class="muted">Въвеждаш Challenge от сайта + PRIVATE_KEY_B64 → получаваш Unlock Code (подпис). Работи офлайн.</p>
+
+  <div class="card row">
+    <label>Challenge (копирай от /unlock)</label>
+    <textarea id="challenge" rows="3" placeholder="siteId:YYYY-MM:nonce:ed25519-v1"></textarea>
+
+    <label>PRIVATE_KEY_B64 (пази офлайн!)</label>
+    <textarea id="priv" rows="4" placeholder="Base64..."></textarea>
+
+    <button id="btn">Генерирай Unlock Code</button>
+
+    <label>Unlock Code (Base64 подпис)</label>
+    <textarea id="out" rows="3" readonly></textarea>
+
+    <div class="muted">Ако даде грешка: ползвай актуален Chrome/Edge/Firefox (WebCrypto с Ed25519).</div>
+  </div>
+
+<script>
+function b64ToU8(b64){
+  b64 = (b64||'').trim().replace(/\s+/g,'');
+  const bin = atob(b64);
+  const u8 = new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
+  return u8;
+}
+function u8ToB64(u8){
+  let s='';
+  for(let i=0;i<u8.length;i++) s += String.fromCharCode(u8[i]);
+  return btoa(s);
+}
+async function importPrivateKey(pkcs8DerU8){
+  return crypto.subtle.importKey('pkcs8', pkcs8DerU8, {name:'Ed25519'}, false, ['sign']);
+}
+async function sign(privKey, msg){
+  const data = new TextEncoder().encode(msg);
+  const sig = await crypto.subtle.sign({name:'Ed25519'}, privKey, data);
+  return new Uint8Array(sig);
+}
+
+document.getElementById('btn').addEventListener('click', async () => {
+  const challenge = document.getElementById('challenge').value.trim();
+  const privB64 = document.getElementById('priv').value.trim();
+  const out = document.getElementById('out');
+  out.value = '';
+  if(!challenge) return alert('Липсва Challenge.');
+  if(!privB64) return alert('Липсва PRIVATE_KEY_B64.');
+  try{
+    const privDer = b64ToU8(privB64);
+    const key = await importPrivateKey(privDer);
+    const sigU8 = await sign(key, challenge);
+    out.value = u8ToB64(sigU8);
+  }catch(e){
+    console.error(e);
+    alert('Грешка при генериране. Провери ключа и браузъра.');
+  }
+});
+</script>
+</body>
+</html>
